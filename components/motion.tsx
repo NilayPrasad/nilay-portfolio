@@ -173,6 +173,7 @@ export function ParallaxMedia({
   scaleFrom = 1.18,
   scaleTo = 1,
   priority = false,
+  position,
 }: {
   src: string;
   alt?: string;
@@ -181,6 +182,8 @@ export function ParallaxMedia({
   scaleFrom?: number;
   scaleTo?: number;
   priority?: boolean;
+  /** CSS object-position for the cropped image. */
+  position?: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const reduce = useReducedMotion();
@@ -204,6 +207,7 @@ export function ParallaxMedia({
           // never uncover the frame.
           height: `${100 + range * 2}%`,
           top: `${-range}%`,
+          objectPosition: position,
         }}
       />
     </div>

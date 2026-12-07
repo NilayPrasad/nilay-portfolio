@@ -272,7 +272,7 @@ export const profile = {
 
 export const aboutStats = [
   { value: 4, suffix: "", label: "Years in design (first paid work 2020)" },
-  { value: 4, suffix: "", label: "Live case studies" },
+  { value: 9, suffix: "", label: "Live case studies" },
   { value: 6, suffix: "", label: "Design tools in daily use" },
   { value: 3, suffix: "", label: "Languages" },
 ];

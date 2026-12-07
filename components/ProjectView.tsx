@@ -4,8 +4,9 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 import { SplitText, Reveal, RuleDraw, Counter, useInView, useRef } from "./motion";
 import MediaSlot from "./MediaSlot";
+import AgentDiagram from "./AgentDiagram";
 import { Plus, Arrow, BlockIcon } from "./Monogram";
-import type { Evidence, Metric, Project, ProjectBlock } from "@/lib/projects";
+import type { Evidence, Metric, Project, ProjectBlock, Slot, SlotAnchor } from "@/lib/projects";
 
 /**
  * The case-study template. One page per project, driven entirely by the
@@ -86,7 +87,10 @@ export default function ProjectView({ project, next }: { project: Project; next:
         )}
       </section>
 
+      <Inline project={project} at="details" />
+
       {project.context && <EvidenceBand evidence={project.context} />}
+      <Inline project={project} at="context" />
 
       {soon ? (
         <ComingSoon project={project} />
@@ -270,21 +274,37 @@ function FullCase({
               </Reveal>
             ))}
           </div>
-
-          {project.features && (
-            <FeatureGrid label={project.featuresLabel} items={project.features} />
-          )}
         </section>
       )}
 
+      {/* ── KPIs, kept with the research and ideation ──────────────── */}
+      {project.evidence && <EvidenceBand evidence={project.evidence} />}
+      <Inline project={project} at="evidence" />
+
+      <Inline project={project} at="groundwork" />
+
+      {cards.length > 0 && project.features && (
+        <section
+          className={`shell ${project.slots.some((s) => s.at === "groundwork") ? "mt-10 md:mt-16" : ""}`}
+        >
+          <FeatureGrid label={project.featuresLabel} items={project.features} />
+        </section>
+      )}
+
+      <Inline project={project} at="features" />
+
+      {/* ── Agent architecture, drawn ──────────────────────────────── */}
+      {project.agents?.map((d) => <AgentDiagram key={d.label} diagram={d} />)}
+      <Inline project={project} at="agents" />
+
       {/* ── How it was solved ──────────────────────────────────────── */}
       {solved && <Statement block={solved} />}
+      <Inline project={project} at="solved" />
 
       {/* ── My Contribution, on its own ────────────────────────────── */}
       {contribution && <Statement block={contribution} />}
+      <Inline project={project} at="contribution" />
 
-      {/* ── Evidence, after the contribution ───────────────────────── */}
-      {project.evidence && <EvidenceBand evidence={project.evidence} />}
 
       <Gallery project={project} className="mt-20 md:mt-28" />
     </>
@@ -373,35 +393,113 @@ function ComingSoon({ project }: { project: Project }) {
 
 /* ── Gallery ──────────────────────────────────────────────────────── */
 function Gallery({ project, className = "" }: { project: Project; className?: string }) {
-  if (!project.slots.length) return null;
+  const slots = project.slots.filter((s) => !s.at);
+  if (!slots.length) return null;
 
   return (
     <section className={`shell pb-20 md:pb-28 ${className}`}>
       <RuleDraw />
       <div className="mt-4 flex items-baseline justify-between">
         <span className="t-meta">Screens</span>
-        <span className="t-meta muted-2">
-          {String(project.slots.length).padStart(2, "0")}
-        </span>
+        <span className="t-meta muted-2">{String(slots.length).padStart(2, "0")}</span>
       </div>
-
-      <div className="grid12 mt-10 gap-y-6">
-        {project.slots.map((slot, i) => {
-          const lead = i % 3 === 0;
-          return (
-            <div key={slot.label} className={lead ? "col-span-12" : "col-span-12 md:col-span-6"}>
-              <MediaSlot
-                slot={slot}
-                className={`w-full ${lead ? "aspect-[16/9]" : "aspect-[4/3]"}`}
-                range={lead ? 9 : 12}
-                priority={i === 0}
-              />
-            </div>
-          );
-        })}
-      </div>
+      <SlotGrid slots={slots} className="mt-10" priority />
     </section>
   );
+}
+
+/* ── Images set into the page after a section, each with a caption ─ */
+function Inline({ project, at }: { project: Project; at: Exclude<SlotAnchor, "cover"> }) {
+  if (project.status === "soon") return null;
+  const slots = project.slots.filter((s) => s.at === at);
+  if (!slots.length) return null;
+
+  return (
+    <section className="shell mt-20 md:mt-28">
+      <SlotGrid slots={slots} captions inline />
+    </section>
+  );
+}
+
+function SlotGrid({
+  slots,
+  className = "",
+  priority = false,
+  captions = false,
+  inline = false,
+}: {
+  slots: Slot[];
+  className?: string;
+  priority?: boolean;
+  captions?: boolean;
+  /** Set into the copy: landscape frames match 3:2 screens and drift
+   *  less, so the data on them stays readable. */
+  inline?: boolean;
+}) {
+  const caption = (slot: Slot) =>
+    captions ? <figcaption className="t-meta muted-2 mt-3 max-w-xl">{slot.label}</figcaption> : null;
+
+  return (
+    <div className={`grid12 gap-y-6 ${className}`}>
+      {galleryRows(slots).map((row, r) =>
+        row.kind === "portrait" ? (
+          row.slots.map((slot, j) => (
+            <figure
+              key={slot.label}
+              className={`col-span-12 m-0 ${row.slots.length >= 3 ? "md:col-span-4" : row.slots.length === 2 ? "md:col-span-6" : "md:col-span-6 md:col-start-4"}`}
+            >
+              <MediaSlot
+                slot={slot}
+                className={`${slot.square ? "aspect-square" : "aspect-[4/5]"} w-full`}
+                range={10}
+                priority={priority && r === 0 && j === 0}
+              />
+              {caption(slot)}
+            </figure>
+          ))
+        ) : (
+          <figure
+            key={row.slot.label}
+            className={`m-0 ${row.lead ? "col-span-12" : "col-span-12 md:col-span-6"}`}
+          >
+            <MediaSlot
+              slot={row.slot}
+              className={`w-full ${inline ? "aspect-[3/2]" : row.lead ? "aspect-[16/9]" : "aspect-[4/3]"}`}
+              range={inline ? 3 : row.lead ? 9 : 12}
+              scaleFrom={inline ? 1.03 : undefined}
+              priority={priority && r === 0}
+            />
+            {caption(row.slot)}
+          </figure>
+        ),
+      )}
+    </div>
+  );
+}
+
+/* Landscape slots keep the lead, half, half rhythm, except that a final
+   pair sits side by side rather than leaving a half on its own.
+   Consecutive portrait slots are gathered into rows of up to three. */
+type GalleryRow =
+  | { kind: "portrait"; slots: Slot[] }
+  | { kind: "landscape"; slot: Slot; lead: boolean };
+
+function galleryRows(slots: Slot[]): GalleryRow[] {
+  const rows: GalleryRow[] = [];
+  const total = slots.filter((s) => !s.portrait).length;
+  let landscape = 0;
+  for (const slot of slots) {
+    const last = rows[rows.length - 1];
+    if (slot.portrait || slot.square) {
+      if (last?.kind === "portrait" && last.slots.length < 3) last.slots.push(slot);
+      else rows.push({ kind: "portrait", slots: [slot] });
+    } else {
+      const lead = landscape % 3 === 0 && total - landscape !== 2;
+      rows.push({ kind: "landscape", slot, lead });
+      landscape++;
+    }
+  }
+  return rows;
 }
 
 /* ── Emphasis inside the copy ─────────────────────────────────────────

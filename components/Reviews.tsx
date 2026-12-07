@@ -25,6 +25,12 @@ export default function Reviews() {
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
   const r = reviews[i];
+  const group = reviewGroups.find((g) => g.group === r.group)!;
+  const multi = group.count > 1;
+
+  // Step through the reviews under the active position, wrapping round.
+  const step = (dir: 1 | -1) =>
+    setI(group.first + ((i - group.first + dir + group.count) % group.count));
 
   useEffect(() => {
     if (paused) return;
@@ -96,11 +102,15 @@ export default function Reviews() {
             &ldquo;
           </span>
 
+          {/* Quote on the left, arrows on the right. The arrow column keeps
+              its width even when hidden, so the quote never reflows as it
+              moves between single and multi-review positions. */}
           <div className="relative min-h-[16rem] md:min-h-[14rem]">
+          <div className="flex items-end gap-5 md:gap-10">
             <AnimatePresence mode="wait" initial={false}>
               <motion.blockquote
                 key={r.quote}
-                className="m-0"
+                className="m-0 min-w-0 flex-1"
                 initial={{ clipPath: "inset(0 0 100% 0)", y: 28 }}
                 animate={{ clipPath: "inset(0 0 0% 0)", y: 0 }}
                 exit={{ clipPath: "inset(100% 0 0 0)", y: -28 }}
@@ -114,6 +124,40 @@ export default function Reviews() {
                 </footer>
               </motion.blockquote>
             </AnimatePresence>
+
+            {/* Reviewer arrows, only when this position holds more than one. */}
+            <motion.div
+              className="flex shrink-0 flex-col gap-3 md:flex-row"
+              animate={{ opacity: multi ? 1 : 0 }}
+              transition={{ duration: 0.5, ease: EASE }}
+              style={{ pointerEvents: multi ? "auto" : "none" }}
+              aria-hidden={!multi}
+            >
+              {([-1, 1] as const).map((dir) => (
+                <button
+                  key={dir}
+                  type="button"
+                  onClick={() => step(dir)}
+                  tabIndex={multi ? 0 : -1}
+                  aria-label={`${dir === 1 ? "Next" : "Previous"} ${r.group} review`}
+                  className="hairline-ctl flex h-11 w-11 items-center justify-center rounded-full opacity-70 transition-opacity duration-500 hover:opacity-100 focus-visible:opacity-100"
+                >
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.25"
+                    aria-hidden
+                    style={{ transform: dir === -1 ? "scaleX(-1)" : undefined }}
+                  >
+                    <path d="M2 8h12M9 3l5 5-5 5" />
+                  </svg>
+                </button>
+              ))}
+            </motion.div>
+          </div>
           </div>
 
           {/* What the same reviewers said to work on. */}

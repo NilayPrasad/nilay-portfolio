@@ -21,12 +21,15 @@ export default function MediaSlot({
   /** Corner keeps the label clear of anything centred over the slot;
    *  none is for slots that carry their own caption. */
   labelPosition = "center",
+  scaleFrom = 1.12,
 }: {
   slot: Slot;
   className?: string;
   range?: number;
   priority?: boolean;
   labelPosition?: "center" | "corner" | "none";
+  /** Zoom at the edges of the scroll; 1 is none. */
+  scaleFrom?: number;
 }) {
   if (slot.src) {
     return (
@@ -35,8 +38,9 @@ export default function MediaSlot({
         alt={slot.label}
         className={className}
         range={range}
-        scaleFrom={1.12}
+        scaleFrom={scaleFrom}
         priority={priority}
+        position={slot.position}
       />
     );
   }
