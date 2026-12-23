@@ -6,6 +6,7 @@ import Nav from "@/components/Nav";
 import Footer from "@/components/Footer";
 import Ambient from "@/components/Ambient";
 import { site } from "@/lib/site";
+import { Analytics } from "@vercel/analytics/next";
 
 const mono = Fragment_Mono({
   weight: "400",
@@ -62,6 +63,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <main id="main">{children}</main>
         <Footer />
         <Ambient />
+        <Analytics />
       </body>
     </html>
   );
